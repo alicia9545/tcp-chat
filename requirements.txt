@@ -1,0 +1,2 @@
+# Runtime: Python 3.10+ standard library only. Nothing to install.
+# Optional for the Wireshark/tshark investigations: wireshark, tcpdump, iproute2 (tc)

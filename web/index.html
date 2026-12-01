@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TCP Socket Chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-gradient: radial-gradient(circle at 15% 15%, #eef2ff 0%, #f8fafc 45%, #f1f5f9 100%);
+      --glass: rgba(255, 255, 255, 0.72);
+      --glass-strong: rgba(255, 255, 255, 0.88);
+      --border: rgba(15, 23, 42, 0.08);
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #1e293b;
+      --accent-hover: #0f172a;
+      --dm-bg: #fef3c7;
+      --dm-border: #fde68a;
+      --dm-text: #92400e;
+      --ok: #10b981;
+      --err: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "DM Sans", system-ui, sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    /* Login Overlay */
+    #login-screen {
+      width: 100%;
+      max-width: 400px;
+      background: var(--glass-strong);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 32px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.06);
+    }
+
+    #login-screen h1 {
+      font-family: "Cormorant Garamond", serif;
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      letter-spacing: -0.02em;
+    }
+
+    #login-screen p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.9);
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      font-family: inherit;
+      font-weight: 500;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.2s, opacity 0.2s;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px 18px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.95rem;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-ghost {
+      padding: 8px 14px;
+      background: rgba(15, 23, 42, 0.05);
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+
+    .btn-ghost:hover { background: rgba(15, 23, 42, 0.1); }
+
+    #login-error {
+      color: var(--err);
+      font-size: 0.85rem;
+      margin-top: 12px;
+      min-height: 1.2em;
+    }
+
+    /* Main App Layout */
+    #chat-app {
+      display: none;
+      width: 100%;
+      max-width: 1040px;
+      height: 88vh;
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.07);
+      overflow: hidden;
+      grid-template-columns: 260px 1fr;
+    }
+
+    /* Sidebar */
+    aside {
+      border-right: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.55);
+      display: flex;
+      flex-direction: column;
+      padding: 22px 18px;
+    }
+
+    .brand {
+      font-family: "Cormorant Garamond", serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+
+    .dot.offline { background: var(--err); }
+
+    .section-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    #user-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .user-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background 0.15s;
+    }
+
+    .user-item:hover { background: rgba(15, 23, 42, 0.05); }
+    .user-item.active { background: var(--accent); color: #fff; }
+
+    .badge {
+      font-size: 0.72rem;
+      opacity: 0.7;
+    }
+
+    /* Chat Area */
+    main {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-width: 0;
+    }
+
+    header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    header h2 {
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    header .sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    #messages {
+      flex: 1;
+      padding: 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+.dm-pill {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #fef3c7;
+      color: #92400e;
+      margin-right: 6px;
+    }
+        .msg-row.self { align-self: flex-end; align-items: flex-end; }
+    .msg-row.other { align-self: flex-start; align-items: flex-start; }
+
+    .msg-meta {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      padding: 0 4px;
+    }
+
+    .bubble {
+      padding: 11px 15px;
+      border-radius: 16px;
+      font-size: 0.93rem;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .msg-row.self .bubble {
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg-row.other .bubble {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-row.dm .bubble {
+      background: var(--dm-bg);
+      border: 1px solid var(--dm-border);
+      color: var(--dm-text);
+    }
+
+    .system-msg {
+      align-self: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.04);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .system-msg.error {
+      color: var(--err);
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    /* Composer */
+    form#composer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.65);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    #composer input { flex: 1; }
+    #composer button { padding: 12px 20px; width: auto; }
+
+    @media (max-width: 720px) {
+      #chat-app { grid-template-columns: 1fr; height: 94vh; }
+      aside { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login Screen -->
+  <section id="login-screen">
+    <h1>TCP Socket Chat</h1>
+    <p>Real-time messaging over WebSocket-to-TCP (NDJSON framed stream).</p>
+    <form id="login-form">
+      <div class="field">
+        <label for="username-input">Username</label>
+        <input id="username-input" type="text" placeholder="e.g. alicia" maxlength="20" required autocomplete="off" />
+      </div>
+      <button type="submit" class="btn-primary">Join Chat</button>
+      <div id="login-error"></div>
+    </form>
+  </section>
+
+  <!-- Main Chat Workspace -->
+  <section id="chat-app">
+    <aside>
+      <div class="brand">TCP Chat</div>
+      <div class="status-pill">
+        <span id="status-dot" class="dot"></span>
+        <span id="status-text">Connected</span>
+      </div>
+      <div class="section-label">Channels &amp; Online Users</div>
+      <ul id="user-list"></ul>
+    </aside>
+
+    <main>
+      <header>
+        <div>
+          <h2 id="channel-title">Group Chat</h2>
+          <div class="sub" id="channel-sub">Signed in as —</div>
+        </div>
+        <button id="leave-btn" class="btn-ghost" type="button">Disconnect</button>
+      </header>
+
+      <div id="messages"></div>
+
+      <form id="composer">
+        <input id="msg-input" type="text" placeholder="Write a message to everyone..." maxlength="1000" autocomplete="off" />
+        <button type="submit" class="btn-primary">Send</button>
+      </form>
+    </main>
+  </section>
+
+  <script>
+    const loginScreen = document.getElementById("login-screen");
+    const chatApp = document.getElementById("chat-app");
+    const loginForm = document.getElementById("login-form");
+    const usernameInput = document.getElementById("username-input");
+    const loginError = document.getElementById("login-error");
+
+    const userListEl = document.getElementById("user-list");
+    const messagesEl = document.getElementById("messages");
+    const composer = document.getElementById("composer");
+    const msgInput = document.getElementById("msg-input");
+    const channelTitle = document.getElementById("channel-title");
+    const channelSub = document.getElementById("channel-sub");
+    const statusDot = document.getElementById("status-dot");
+    const statusText = document.getElementById("status-text");
+    const leaveBtn = document.getElementById("leave-btn");
+
+    let ws = null;
+    let myUsername = "";
+    let onlineUsers = [];
+    let dmTarget = null; // null = Group Chat, string = DM username
+
+    function wsUrl() {
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      return `${proto}//${location.host}/ws`;
+    }
+
+    function sendJSON(obj) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(obj));
+      }
+    }
+
+    function timeNow() {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function addSystemMessage(text, isError = false) {
+      const div = document.createElement("div");
+      div.className = "system-msg" + (isError ? " error" : "");
+      div.textContent = text;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+const USER_PALETTE = [
+      { bg: "#e0e7ff", border: "#c7d2fe", text: "#1e1b4b" }, // Soft Indigo
+      { bg: "#dcfce7", border: "#bbf7d0", text: "#14532d" }, // Soft Sage
+      { bg: "#fce7f3", border: "#fbcfe8", text: "#831843" }, // Soft Rose
+      { bg: "#e0f2fe", border: "#bae6fd", text: "#0c4a6e" }, // Soft Sky
+      { bg: "#f3e8ff", border: "#e9d5ff", text: "#3b0764" }, // Soft Lavender
+      { bg: "#ffedd5", border: "#fed7aa", text: "#7c2d12" }  // Soft Peach
+    ];
+
+    function getUserColor(username) {
+      let hash = 0;
+      for (let i = 0; i < username.length; i++) {
+        hash = username.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      return USER_PALETTE[Math.abs(hash) % USER_PALETTE.length];
+    }
+
+    function addChatMessage({ from, text, isSelf, isDm = false, dmLabel = "" }) {
+      const row = document.createElement("div");
+      row.className = `msg-row ${isSelf ? "self" : "other"}`;
+
+      const meta = document.createElement("div");
+      meta.className = "msg-meta";
+      if (isDm) {
+        const pill = document.createElement("span");
+        pill.className = "dm-pill";
+        pill.textContent = "DM";
+        meta.appendChild(pill);
+      }
+      meta.appendChild(document.createTextNode(`${isDm ? dmLabel : from} · ${timeNow()}`));
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = text;
+
+      // Give each other user their own consistent bubble color
+      if (!isSelf) {
+        const c = getUserColor(from);
+        bubble.style.background = c.bg;
+        bubble.style.border = `1px solid ${c.border}`;
+        bubble.style.color = c.text;
+      }
+
+      row.appendChild(meta);
+      row.appendChild(bubble);
+      messagesEl.appendChild(row);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }    function renderUsers() {
+      userListEl.innerHTML = "";
+
+      // Group Chat option
+      const groupLi = document.createElement("li");
+      groupLi.className = "user-item" + (dmTarget === null ? " active" : "");
+      groupLi.innerHTML = `<span># Group Chat</span><span class="badge">${onlineUsers.length}</span>`;
+      groupLi.onclick = () => selectTarget(null);
+      userListEl.appendChild(groupLi);
+
+      // Online users
+      onlineUsers.forEach((user) => {
+        const li = document.createElement("li");
+        const isMe = user === myUsername;
+        li.className = "user-item" + (dmTarget === user ? " active" : "");
+        li.innerHTML = `<span>@${user}</span><span class="badge">${isMe ? "you" : "DM"}</span>`;
+        if (!isMe) {
+          li.onclick = () => selectTarget(user);
+        }
+        userListEl.appendChild(li);
+      });
+    }
+
+    function selectTarget(target) {
+      dmTarget = target;
+      if (dmTarget) {
+        channelTitle.textContent = `Direct Message · @${dmTarget}`;
+        msgInput.placeholder = `Send a private message to @${dmTarget}...`;
+      } else {
+        channelTitle.textContent = "Group Chat";
+        msgInput.placeholder = "Write a message to everyone...";
+      }
+      renderUsers();
+      msgInput.focus();
+    }
+
+    function setConnectedUI(connected) {
+      statusDot.classList.toggle("offline", !connected);
+      statusText.textContent = connected ? "Connected" : "Disconnected";
+      leaveBtn.textContent = connected ? "Disconnect" : "Reconnect";
+      msgInput.disabled = !connected;
+    }
+
+    function connect(username) {
+      loginError.textContent = "";
+      ws = new WebSocket(wsUrl());
+
+      ws.onopen = () => {
+        sendJSON({ type: "join", username });
+      };
+
+      ws.onmessage = (event) => {
+        let m;
+        try {
+          m = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+
+        switch (m.type) {
+          case "welcome":
+            myUsername = m.username;
+            onlineUsers = m.users || [];
+            loginScreen.style.display = "none";
+            chatApp.style.display = "grid";
+            channelSub.textContent = `Signed in as @${myUsername}`;
+            setConnectedUI(true);
+            renderUsers();
+            addSystemMessage(`Connected as @${myUsername}`);
+            msgInput.focus();
+            break;
+
+          case "joined":
+            if (!onlineUsers.includes(m.username)) onlineUsers.push(m.username);
+            renderUsers();
+            addSystemMessage(`${m.username} joined the chat`);
+            break;
+
+          case "left":
+            onlineUsers = onlineUsers.filter((u) => u !== m.username);
+            if (dmTarget === m.username) selectTarget(null);
+            renderUsers();
+            addSystemMessage(`${m.username} left the chat`);
+            break;
+
+          case "users":
+            onlineUsers = m.users || [];
+            renderUsers();
+            break;
+
+          case "msg":
+            addChatMessage({
+              from: m.from,
+              text: m.text,
+              isSelf: m.from === myUsername
+            });
+            break;
+
+          case "dm":
+            addChatMessage({
+              from: m.from,
+              text: m.text,
+              isSelf: m.from === myUsername,
+              isDm: true,
+              dmLabel: `DM ${m.from} → ${m.to}`
+            });
+            break;
+
+          case "error":
+            if (loginScreen.style.display !== "none") {
+              loginError.textContent = m.message;
+              ws.close();
+            } else {
+              addSystemMessage(m.message, true);
+            }
+            break;
+        }
+      };
+
+      ws.onclose = () => {
+        if (chatApp.style.display === "grid") {
+          setConnectedUI(false);
+          addSystemMessage("Disconnected from server", true);
+        }
+      };
+    }
+
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = usernameInput.value.trim();
+      if (!name) return;
+      connect(name);
+    });
+
+    composer.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = msgInput.value.trim();
+      if (!text) return;
+      if (dmTarget) {
+        sendJSON({ type: "dm", to: dmTarget, text });
+      } else {
+        sendJSON({ type: "msg", text });
+      }
+      msgInput.value = "";
+    });
+
+    leaveBtn.addEventListener("click", () => {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        sendJSON({ type: "leave" });
+        setTimeout(() => ws.close(), 150);
+      } else if (myUsername) {
+        connect(myUsername);
+      }
+    });
+  </script>
+</body>
+</html>

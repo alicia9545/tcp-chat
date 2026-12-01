@@ -1,0 +1,53 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.2, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\alicia\AppData\Local\Programs\Python\Python312\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\alicia\Downloads\tcp-chat\tcp-chat
+plugins: anyio-4.13.0, platformdirs-4.14.8, timeout-2.4.0
+collecting ... collected 35 items
+
+tests/test_framing.py::FramingTests::test_blank_lines_ignored PASSED     [  2%]
+tests/test_framing.py::FramingTests::test_combined_frames_in_one_read PASSED [  5%]
+tests/test_framing.py::FramingTests::test_frame_split_across_reads PASSED [  8%]
+tests/test_framing.py::FramingTests::test_multibyte_char_split_across_reads PASSED [ 11%]
+tests/test_framing.py::FramingTests::test_newline_in_text_is_escaped PASSED [ 14%]
+tests/test_framing.py::FramingTests::test_one_byte_at_a_time PASSED      [ 17%]
+tests/test_framing.py::FramingTests::test_oversized_frame_with_newline PASSED [ 20%]
+tests/test_framing.py::FramingTests::test_oversized_frame_without_newline PASSED [ 22%]
+tests/test_framing.py::FramingTests::test_single_frame PASSED            [ 25%]
+tests/test_framing.py::ParseTests::test_rejects_bad_utf8 PASSED          [ 28%]
+tests/test_framing.py::ParseTests::test_rejects_garbage PASSED           [ 31%]
+tests/test_framing.py::ParseTests::test_rejects_non_object_json PASSED   [ 34%]
+tests/test_framing.py::ParseTests::test_rejects_unknown_or_missing_type PASSED [ 37%]
+tests/test_framing.py::ParseTests::test_text_rules PASSED                [ 40%]
+tests/test_framing.py::ParseTests::test_username_rules PASSED            [ 42%]
+tests/test_server.py::ChatTests::test_abrupt_disconnect_rst_cleaned_up PASSED [ 45%]
+tests/test_server.py::ChatTests::test_combined_frames_over_socket PASSED [ 48%]
+tests/test_server.py::ChatTests::test_direct_message_is_private PASSED   [ 51%]
+tests/test_server.py::ChatTests::test_graceful_leave_announced_exactly_once PASSED [ 54%]
+tests/test_server.py::ChatTests::test_join_announced_and_roster PASSED   [ 57%]
+tests/test_server.py::ChatTests::test_log_records_lifecycle PASSED       [ 60%]
+tests/test_server.py::ChatTests::test_malformed_input_does_not_crash_server PASSED [ 62%]
+tests/test_server.py::ChatTests::test_multibyte_char_split_over_socket PASSED [ 65%]
+tests/test_server.py::ChatTests::test_must_join_first PASSED             [ 68%]
+tests/test_server.py::ChatTests::test_name_reusable_after_abrupt_drop PASSED [ 71%]
+tests/test_server.py::ChatTests::test_oversized_frame_closes_only_that_client PASSED [ 74%]
+tests/test_server.py::ChatTests::test_ping_pong PASSED                   [ 77%]
+tests/test_server.py::ChatTests::test_reconnect_while_others_stay_connected PASSED [ 80%]
+tests/test_server.py::ChatTests::test_split_frame_over_socket PASSED     [ 82%]
+tests/test_server.py::ChatTests::test_three_clients_group_chat PASSED    [ 85%]
+tests/test_server.py::ChatTests::test_too_many_errors_disconnects PASSED [ 88%]
+tests/test_server.py::ChatTests::test_username_validation_and_uniqueness PASSED [ 91%]
+tests/test_server.py::LimitTests::test_server_full PASSED                [ 94%]
+tests/test_server.py::TimeoutTests::test_anonymous_connection_times_out PASSED [ 97%]
+tests/test_server.py::TlsTests::test_tls_roundtrip SKIPPED (openssl ...) [100%]
+
+============================== warnings summary ===============================
+..\..\..\AppData\Local\Programs\Python\Python312\Lib\site-packages\anyio\pytest_plugin.py:14
+  C:\Users\alicia\AppData\Local\Programs\Python\Python312\Lib\site-packages\anyio\pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================== 34 passed, 1 skipped, 1 warning in 12.43s ==================

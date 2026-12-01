@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+logs/
+*.log
+*.pem
+*.key
+certs/
+.venv/
+# keep evidence folders, ignore nothing inside them except secrets above

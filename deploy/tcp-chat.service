@@ -1,0 +1,24 @@
+# Install: sudo cp deploy/tcp-chat.service /etc/systemd/system/ && sudo systemctl daemon-reload
+#          sudo systemctl enable --now tcp-chat
+# Config lives in /etc/tcp-chat.env (KEY=VALUE lines, chmod 640) - not in the repo.
+[Unit]
+Description=TCP multi-user chat server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=chat
+Group=chat
+WorkingDirectory=/opt/tcp-chat
+EnvironmentFile=/etc/tcp-chat.env
+ExecStart=/usr/bin/python3 -m chat.server
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+LogsDirectory=tcp-chat
+
+[Install]
+WantedBy=multi-user.target

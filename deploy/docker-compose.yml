@@ -1,0 +1,20 @@
+# Run from the repo root:  docker compose -f deploy/docker-compose.yml up -d --build
+services:
+  chat:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    ports:
+      - "5555:5555"
+    environment:
+      CHAT_MAX_CLIENTS: ${CHAT_MAX_CLIENTS:-50}
+      CHAT_LOG_LEVEL: ${CHAT_LOG_LEVEL:-INFO}
+      # TLS: mount certs read-only and set both variables
+      # CHAT_TLS_CERT: /certs/server.pem
+      # CHAT_TLS_KEY: /certs/server.key
+    # volumes:
+    #   - /opt/tcp-chat/certs:/certs:ro
+    #   - chat-logs:/app/logs
+    restart: unless-stopped
+# volumes:
+#   chat-logs:
