@@ -1,2 +1,5 @@
-# Runtime: Python 3.10+ standard library only. Nothing to install.
+# Runtime dependencies - required for Railway deployment
+aiohttp>=3.9.0
+
 # Optional for the Wireshark/tshark investigations: wireshark, tcpdump, iproute2 (tc)
+"""ffff"""
