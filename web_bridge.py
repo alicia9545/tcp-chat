@@ -14,7 +14,8 @@ from chat.protocol import FrameDecoder, FrameTooLong
 TCP_HOST = os.getenv("CHAT_TCP_HOST", "127.0.0.1")
 TCP_PORT = int(os.getenv("CHAT_TCP_PORT", "5555"))
 WEB_HOST = os.getenv("WEB_HOST", "0.0.0.0")
-WEB_PORT = int(os.getenv("WEB_PORT", "8080"))
+# Railway sets PORT, fallback to WEB_PORT or 8080
+WEB_PORT = int(os.getenv("PORT", os.getenv("WEB_PORT", "8080")))
 
 BASE_DIR = Path(__file__).resolve().parent
 INDEX_HTML = BASE_DIR / "web" / "index.html"
