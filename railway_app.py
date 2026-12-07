@@ -35,6 +35,12 @@ def start_tcp_server_thread():
     """Start the TCP chat server in a background thread."""
     def run_server():
         log.info("Starting TCP chat server on %s:%d", TCP_HOST, TCP_PORT)
+        
+        # Create new event loop for this thread
+        import asyncio
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        
         from chat.server import ChatServer, Config, setup_logging
         
         cfg = Config(
@@ -49,7 +55,12 @@ def start_tcp_server_thread():
         server = ChatServer(cfg)
         server.bind()
         log.info("TCP server listening on %s:%d", TCP_HOST, server.port)
-        server.serve_forever()
+        
+        try:
+            server.serve_forever()
+        except Exception as e:
+            log.error("TCP server error: %s", e)
+            raise
     
     thread = threading.Thread(target=run_server, daemon=True, name="TCPServer")
     thread.start()

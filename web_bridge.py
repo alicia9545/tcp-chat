@@ -27,6 +27,11 @@ async def index_handler(request):
     return web.FileResponse(INDEX_HTML)
 
 
+async def health_handler(request):
+    """Health check endpoint for Railway."""
+    return web.json_response({"status": "ok", "service": "tcp-chat-web-bridge"})
+
+
 async def ws_handler(request):
     ws = web.WebSocketResponse(heartbeat=30)
     await ws.prepare(request)
@@ -90,6 +95,7 @@ async def ws_handler(request):
 def create_app():
     app = web.Application()
     app.router.add_get("/", index_handler)
+    app.router.add_get("/health", health_handler)
     app.router.add_get("/ws", ws_handler)
     return app
 

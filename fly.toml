@@ -1,0 +1,40 @@
+app = "tcp-chat-app"
+primary_region = "iad"
+
+[build]
+  [build.args]
+    PYTHON_VERSION = "3.11"
+
+[env]
+  CHAT_HOST = "0.0.0.0"
+  CHAT_PORT = "5555"
+  WEB_HOST = "0.0.0.0"
+  WEB_PORT = "8080"
+  CHAT_LOG_LEVEL = "INFO"
+  CHAT_MAX_CLIENTS = "50"
+
+[[services]]
+  protocol = "tcp"
+  internal_port = 8080
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[services.ports]]
+    port = 80
+    handlers = ["http"]
+    force_https = true
+
+  [[services.ports]]
+    port = 443
+    handlers = ["http", "tls"]
+
+  [services.concurrency]
+    type = "connections"
+    hard_limit = 100
+    soft_limit = 80
+
+[[vm]]
+  memory = '256mb'
+  cpu_kind = 'shared'
+  cpus = 1
