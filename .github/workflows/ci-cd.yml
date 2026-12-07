@@ -63,20 +63,8 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
       
-    - name: Install Railway CLI
-      run: |
-        npm install -g @railway/cli
-        
     - name: Deploy to Railway
-      env:
-        RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-      run: |
-        railway link ${{ secrets.RAILWAY_PROJECT_ID }}
-        railway up --detach
-        
-    - name: Get deployment URL
-      env:
-        RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-      run: |
-        echo "Deployment successful!"
-        echo "Check your Railway dashboard for the live URL"
+      uses: bervProject/railway-deploy@main
+      with:
+        railway_token: ${{ secrets.RAILWAY_TOKEN }}
+        service: ${{ secrets.RAILWAY_SERVICE_NAME }}
